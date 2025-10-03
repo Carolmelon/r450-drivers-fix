@@ -1,9 +1,9 @@
 
 # What is this?
 
-On the machines with NVIDIA R450 driver, pytorch will crash because the `nvmlDeviceGetNvLinkRemoteDeviceType` symbol is not found in the `libnvidia-ml.so.1` library.
+On the machines with NVIDIA R450 driver with `cuda-compat-12.x`, pytorch will crash because the `nvmlDeviceGetNvLinkRemoteDeviceType` symbol is not found in the `libnvidia-ml.so.1` library.
 
-This is because pytorch directly open the `libnvidia-ml.so.1` library by using `dlopen`, and uses the `nvmlDeviceGetNvLinkRemoteDeviceType` symbol in the `torch/csrc/distributed/c10d/symm_mem/CudaDMAConnectivity.cpp#L76` file, which leads to the forward compatibility function of the compat library being disabled.
+This is because pytorch directly open the `libnvidia-ml.so.1` library by using `dlopen`, and uses the `nvmlDeviceGetNvLinkRemoteDeviceType` symbol in the `torch/csrc/distributed/c10d/symm_mem/CudaDMAConnectivity.cpp#L76` file.
 
 
 
@@ -31,7 +31,7 @@ Export the environment variable, and run your training script.
 
 # Applicability
 
-When you are using the R450 driver, you may encounter the following issue:
+When you are using the R450 driver, and FSDP or DeepSpeed to train your models(like Large Language Models), you may encounter the following issue:
 
 ```bash
 RuntimeError: r.nvmlDeviceGetNvLinkRemoteDeviceType_ INTERNAL ASSERT FAILED at "/pytorch/c10/cuda/driver_api.cpp":33, please report a bug to PyTorch. Can't find nvmlDeviceGetNvLinkRemoteDeviceType: /lib64/libnvidia-ml.so.1: undefined symbol: nvmlDeviceGetNvLinkRemoteDeviceType
@@ -45,10 +45,15 @@ Potential alternative solutions:
 export NCCL_DISABLE_NVLINK_DETECTION=1
 ```
 
+# Requirements
+
+- NVIDIA R450 driver
+- CUDA Compat 12.x
+
 
 # References
 
 - https://github.com/pytorch/pytorch/blob/eccf561326147894d57482a5aba7a2290005b257/torch/csrc/distributed/c10d/symm_mem/CudaDMAConnectivity.cpp#L76
 - https://github.com/pytorch/pytorch/blob/f4cf75688f0fd93466589addfb7d0ec33e46e3bf/c10/cuda/driver_api.cpp
 - https://github.com/pytorch/pytorch/blob/f4cf75688f0fd93466589addfb7d0ec33e46e3bf/c10/cuda/driver_api.h#L65
-
+- https://docs.nvidia.com/deploy/cuda-compatibility/forward-compatibility.html
